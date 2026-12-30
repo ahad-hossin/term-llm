@@ -299,6 +299,9 @@ func readEditFiles(paths []string) ([]input.FileContent, []input.FileSpec, error
 		if err != nil {
 			return nil, nil, err
 		}
+		if spec.HasRegion && spec.EndLine > 0 && spec.StartLine > spec.EndLine {
+			return nil, nil, fmt.Errorf("invalid line range in %q: %d-%d", path, spec.StartLine, spec.EndLine)
+		}
 		matches, err := input.ExpandGlob(spec.Path)
 		if err != nil {
 			return nil, nil, err

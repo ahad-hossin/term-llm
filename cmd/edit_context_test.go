@@ -69,3 +69,10 @@ func TestEditBracketPathGuard(t *testing.T) {
 		t.Fatalf("expected guard on line 2 of %s, got %v", route, guards)
 	}
 }
+
+func TestEditRejectsReversedRangeBeforeExpansion(t *testing.T) {
+	_, _, err := readEditFiles([]string{filepath.Join(t.TempDir(), "*.go:10-2")})
+	if err == nil || !strings.Contains(err.Error(), "invalid line range") {
+		t.Fatalf("expected invalid line range for unmatched glob, got %v", err)
+	}
+}
