@@ -259,7 +259,8 @@ func runEdit(cmd *cobra.Command, args []string) error {
 				// Normalize to absolute path for consistent lookups
 				ef.Path = absPath(ef.Path)
 				files = append(files, ef)
-				specs = append(specs, input.FileSpec{Path: ef.Path})
+				spec.Path = ef.Path
+				specs = append(specs, spec)
 			}
 		} else {
 			// Normalize to absolute path for consistent lookups

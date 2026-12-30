@@ -48,6 +48,31 @@ func TestReadFiles(t *testing.T) {
 		}
 	})
 
+	t.Run("literal path with brackets", func(t *testing.T) {
+		route := filepath.Join(tempDir, "[slug]", "page.tsx")
+		must.NoErr(t, os.MkdirAll(filepath.Dir(route), 0755))
+		must.NoErr(t, os.WriteFile(route, []byte("line1\nline2\nline3"), 0644))
+		files, err := ReadFiles([]string{route, route + ":2-2"})
+		must.NoErr(t, err)
+		if len(files) != 2 {
+			t.Fatalf("expected 2 files, got %d", len(files))
+		}
+		if files[0].Path != route || files[0].Content != "line1\nline2\nline3" {
+			t.Errorf("whole file = %+v", files[0])
+		}
+		if files[1].Content != "line2" {
+			t.Errorf("line range = %q, want line2", files[1].Content)
+		}
+	})
+
+	t.Run("glob without matches", func(t *testing.T) {
+		files, err := ReadFiles([]string{filepath.Join(tempDir, "*.go")})
+		must.NoErr(t, err)
+		if len(files) != 0 {
+			t.Errorf("expected 0 files, got %d", len(files))
+		}
+	})
+
 	t.Run("non-existent file", func(t *testing.T) {
 		_, err := ReadFiles([]string{"/nonexistent/file.txt"})
 		if err == nil {

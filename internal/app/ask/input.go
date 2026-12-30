@@ -162,15 +162,9 @@ func prepareAskFilePath(path string, askCfg config.AskConfig) (prepared []askPre
 		return nil, nil, fmt.Errorf("invalid file spec %q: %w", path, parseErr)
 	}
 	expandedPath := expandAskPath(spec.Path)
-	matches, globErr := filepath.Glob(expandedPath)
+	matches, globErr := input.ExpandGlob(expandedPath)
 	if globErr != nil {
 		return nil, nil, fmt.Errorf("invalid glob pattern %q: %w", spec.Path, globErr)
-	}
-	if len(matches) == 0 {
-		if strings.ContainsAny(spec.Path, "*?[") {
-			return nil, nil, nil
-		}
-		matches = []string{expandedPath}
 	}
 
 	for _, match := range matches {

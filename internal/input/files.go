@@ -50,19 +50,9 @@ func ReadFiles(paths []string) ([]FileContent, error) {
 		expandedPath := expandPath(spec.Path)
 
 		// Try glob expansion (only on the path part, not the line range)
-		matches, err := filepath.Glob(expandedPath)
+		matches, err := ExpandGlob(expandedPath)
 		if err != nil {
 			return nil, fmt.Errorf("invalid glob pattern %q: %w", spec.Path, err)
-		}
-
-		// If no matches but no wildcard chars, treat as literal path
-		if len(matches) == 0 {
-			if !containsGlobChars(spec.Path) {
-				matches = []string{expandedPath}
-			} else {
-				// Glob pattern matched nothing
-				continue
-			}
 		}
 
 		// Read each matched file
@@ -169,6 +159,23 @@ func expandPath(path string) string {
 		}
 	}
 	return path
+}
+
+// ExpandGlob returns the paths that a file argument names. A plain path names
+// itself, even if it does not exist. A pattern that matches nothing names no
+// path, unless a file has that exact name: as in a shell, it then stands for
+// itself, so that "app/[slug]/page.tsx" can be read.
+func ExpandGlob(path string) ([]string, error) {
+	matches, err := filepath.Glob(path)
+	if err != nil || len(matches) > 0 {
+		return matches, err
+	}
+	if containsGlobChars(path) {
+		if _, err := os.Stat(path); err != nil {
+			return nil, nil
+		}
+	}
+	return []string{path}, nil
 }
 
 // containsGlobChars returns true if the path contains glob metacharacters
