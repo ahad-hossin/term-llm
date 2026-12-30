@@ -1,6 +1,7 @@
 package input
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -49,6 +50,10 @@ func TestReadFiles(t *testing.T) {
 	})
 
 	t.Run("literal path with brackets", func(t *testing.T) {
+		// The literal route must win even when the glob matches a sibling.
+		sibling := filepath.Join(tempDir, "s", "page.tsx")
+		must.NoErr(t, os.MkdirAll(filepath.Dir(sibling), 0755))
+		must.NoErr(t, os.WriteFile(sibling, []byte("sibling"), 0644))
 		route := filepath.Join(tempDir, "[slug]", "page.tsx")
 		must.NoErr(t, os.MkdirAll(filepath.Dir(route), 0755))
 		must.NoErr(t, os.WriteFile(route, []byte("line1\nline2\nline3"), 0644))
@@ -62,6 +67,15 @@ func TestReadFiles(t *testing.T) {
 		}
 		if files[1].Content != "line2" {
 			t.Errorf("line range = %q, want line2", files[1].Content)
+		}
+	})
+
+	t.Run("literal lookup error", func(t *testing.T) {
+		// A NUL fails stat even when the test runs as root.
+		_, err := ReadFiles([]string{filepath.Join(tempDir, "[slug]\x00")})
+		var pathErr *os.PathError
+		if !errors.As(err, &pathErr) || pathErr.Op != "stat" {
+			t.Fatalf("expected a stat error, got %v", err)
 		}
 	})
 
